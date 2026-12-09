@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { TileType } from '../../../../types';
 import { useTheme } from '../../../../context/ThemeContext';
+import { foodBufferCapacity } from './foodBuffer';
 
 const dummy = new THREE.Object3D();
 
@@ -99,10 +100,7 @@ const InstancedFoodComponent = ({ layout, themeOverride }: InstancedFoodProps) =
   // upper bound for the food instance buffers. Allocating at this fixed capacity
   // and varying only the rendered `count` means eating a dot never resizes
   // `args`, so the InstancedMesh is never recreated.
-  const capacity = useMemo(
-    () => layout.length * (layout[0]?.length ?? 0),
-    [layout]
-  );
+  const capacity = useMemo(() => foodBufferCapacity(layout), [layout]);
 
   const { mchadiGeo, lavashGeo, meatGeo } = useMemo(() => ({
     mchadiGeo: createMchadiGeometry(),
