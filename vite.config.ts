@@ -82,11 +82,24 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-three': ['three', '@react-three/fiber', '@react-three/drei'],
-          'vendor-i18n': ['i18next', 'react-i18next', 'i18next-browser-languagedetector', 'i18next-http-backend']
-        }
+        manualChunks(id: string) {
+          // Keep Vite's shared preload helper with the always-loaded React chunk
+          // (not vendor-three) so the 2D entry never pulls the Three.js bundle
+          // just to load lazy routes.
+          if (id.includes('preload-helper')) return 'vendor-react';
+          if (!id.includes('node_modules')) return;
+          if (id.includes('node_modules/@react-three/') || id.includes('node_modules/three/')) return 'vendor-three';
+          // react-i18next must stay with react (it calls React.createContext at
+          // module init); only the framework-agnostic i18next cores go separately.
+          if (
+            id.includes('node_modules/react/') ||
+            id.includes('node_modules/react-dom/') ||
+            id.includes('node_modules/react-router') ||
+            id.includes('node_modules/react-i18next/') ||
+            id.includes('node_modules/scheduler/')
+          ) return 'vendor-react';
+          if (id.includes('node_modules/i18next')) return 'vendor-i18n';
+        },
       }
     }
   },
