@@ -58,5 +58,16 @@ export default defineConfig({
     css: false,
     // Exclude local tooling worktrees from test discovery.
     exclude: [...configDefaults.exclude, '**/.claude/**'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text-summary', 'text', 'html'],
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: [
+        'src/main.tsx',
+        'src/vite-env.d.ts',
+        'src/**/*.d.ts',
+        'src/tests/**',
+      ],
+    },
   }
 })
