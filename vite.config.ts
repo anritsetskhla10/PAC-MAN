@@ -11,6 +11,45 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      workbox: {
+        // Precache the 2D app shell only. The Three.js vendor chunk, the 3D
+        // models (.glb) and audio are intentionally left out so a 2D-only
+        // visitor never downloads them; they are cached at runtime on first use.
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
+        globIgnores: ['**/vendor-three-*.js'],
+        runtimeCaching: [
+          {
+            // Three.js bundle: fetched only when the 3D view is loaded.
+            urlPattern: /\/assets\/vendor-three-.*\.js$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'three-bundle',
+              expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.endsWith('.glb'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'model-cache',
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [0, 200] },
+              rangeRequests: true,
+            },
+          },
+          {
+            urlPattern: ({ url }) => /\.(?:mp3|wav)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'audio-cache',
+              expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [0, 200] },
+              rangeRequests: true,
+            },
+          },
+        ],
+      },
       manifest: {
         name: 'Pac-Man Lab',
         short_name: 'PacManLab',
