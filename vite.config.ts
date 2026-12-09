@@ -56,7 +56,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/tests/setup.ts',
     css: false,
-    // Ignore git worktrees kept under .claude so stale copies aren't tested.
+    // Exclude local tooling worktrees from test discovery.
     exclude: [...configDefaults.exclude, '**/.claude/**'],
   }
 })
