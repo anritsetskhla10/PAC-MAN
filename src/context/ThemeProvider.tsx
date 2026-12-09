@@ -4,10 +4,30 @@ import type { ThemeSettings } from '../types';
 
 const STORAGE_KEY = 'pacman_theme_settings_v1';
 
+// localStorage may be unavailable (private mode, SSR, non-browser test runners).
+// Fail soft instead of crashing the whole app.
+const readStored = (): string | null => {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+  } catch {
+    return null;
+  }
+};
+const writeStored = (value: string): void => {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, value);
+  } catch { /* storage unavailable */ }
+};
+const clearStored = (): void => {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(STORAGE_KEY);
+  } catch { /* storage unavailable */ }
+};
+
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const [settings, setSettings] = useState<ThemeSettings>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = readStored();
       if (!saved) return defaultSettings;
       const parsed = JSON.parse(saved);
       // Merge with defaults so settings persisted under an older schema still
@@ -37,7 +57,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   }, [settings]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    writeStored(JSON.stringify(settings));
   }, [settings]);
 
   const updateSetting = <K extends keyof ThemeSettings>(key: K, value: ThemeSettings[K]) => {
@@ -51,7 +71,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
 
   const resetTheme = () => {
       setSettings(defaultSettings);
-      localStorage.removeItem(STORAGE_KEY);
+      clearStored();
   };
 
   return (
