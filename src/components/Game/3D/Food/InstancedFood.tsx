@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { TileType } from '../../../../types';
 import { useTheme } from '../../../../context/ThemeContext';
+import { foodBufferCapacity } from './foodBuffer';
 
 const dummy = new THREE.Object3D();
 
@@ -94,16 +95,12 @@ const InstancedFoodComponent = ({ layout, themeOverride }: InstancedFoodProps) =
     return { dots, powers };
   }, [layout]);
 
-  // Allocate the instance buffers at a capacity that only grows (when a new
-  // level has more food), never shrinks. Eating a dot then changes the rendered
-  // `count` instead of the `args`, so the GPU buffer is no longer recreated on
-  // every dot. (Mutating a ref during render is intentional here.)
-  const dotCapacityRef = useRef(0);
-  const powerCapacityRef = useRef(0);
-  const dotCapacity = Math.max(dotCapacityRef.current, itemData.dots.length);
-  const powerCapacity = Math.max(powerCapacityRef.current, itemData.powers.length);
-  dotCapacityRef.current = dotCapacity;
-  powerCapacityRef.current = powerCapacity;
+  // The grid never changes size within or across levels (eating a dot only
+  // empties a cell, it does not remove it), so the total cell count is a stable
+  // upper bound for the food instance buffers. Allocating at this fixed capacity
+  // and varying only the rendered `count` means eating a dot never resizes
+  // `args`, so the InstancedMesh is never recreated.
+  const capacity = useMemo(() => foodBufferCapacity(layout), [layout]);
 
   const { mchadiGeo, lavashGeo, meatGeo } = useMemo(() => ({
     mchadiGeo: createMchadiGeometry(),
@@ -174,7 +171,7 @@ const InstancedFoodComponent = ({ layout, themeOverride }: InstancedFoodProps) =
         <>
           {/* Labadze Mchadi */}
           {itemData.dots.length > 0 && (
-            <instancedMesh ref={mchadiRef} args={[mchadiGeo, undefined, dotCapacity]}>
+            <instancedMesh ref={mchadiRef} args={[mchadiGeo, undefined, capacity]}>
               <meshStandardMaterial vertexColors={true} roughness={1} metalness={0.0} emissive={"#8B4513"} emissiveIntensity={0.1} />
             </instancedMesh>
           )}
@@ -182,10 +179,10 @@ const InstancedFoodComponent = ({ layout, themeOverride }: InstancedFoodProps) =
           {/* Labadze Kebab */}
           {itemData.powers.length > 0 && (
             <group>
-              <instancedMesh ref={kebabMeatRef} args={[meatGeo, undefined, powerCapacity]}>
+              <instancedMesh ref={kebabMeatRef} args={[meatGeo, undefined, capacity]}>
                 <meshPhysicalMaterial color="#771313" roughness={0.65} metalness={0.0} reflectivity={0.5} />
               </instancedMesh>
-              <instancedMesh ref={kebabLavashRef} args={[lavashGeo, undefined, powerCapacity]}>
+              <instancedMesh ref={kebabLavashRef} args={[lavashGeo, undefined, capacity]}>
                 <meshStandardMaterial vertexColors={true} side={THREE.DoubleSide} roughness={1} metalness={0} />
               </instancedMesh>
             </group>
@@ -195,7 +192,7 @@ const InstancedFoodComponent = ({ layout, themeOverride }: InstancedFoodProps) =
         <>
           {/* Classic Dots */}
           {itemData.dots.length > 0 && (
-            <instancedMesh ref={classicDotRef} args={[undefined, undefined, dotCapacity]}>
+            <instancedMesh ref={classicDotRef} args={[undefined, undefined, capacity]}>
               <icosahedronGeometry args={[0.15, 0]} />
               <meshStandardMaterial color={foodColor} emissive={foodColor} emissiveIntensity={0.5} roughness={0.3} />
             </instancedMesh>
@@ -203,7 +200,7 @@ const InstancedFoodComponent = ({ layout, themeOverride }: InstancedFoodProps) =
 
           {/* Classic Power Pellets */}
           {itemData.powers.length > 0 && (
-            <instancedMesh ref={classicPowerRef} args={[undefined, undefined, powerCapacity]}>
+            <instancedMesh ref={classicPowerRef} args={[undefined, undefined, capacity]}>
               <sphereGeometry args={[0.2, 16, 16]} />
               <meshStandardMaterial color={foodColor} emissive={foodColor} emissiveIntensity={2} toneMapped={false} />
             </instancedMesh>
