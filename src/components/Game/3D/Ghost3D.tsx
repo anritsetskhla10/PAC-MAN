@@ -8,6 +8,7 @@ import { ClassicGhost } from './Ghosts/ClassicGhost';
 import { ReaperGhost } from './Ghosts/ReaperGhost';
 import { Eyes3D } from './Ghosts/Eyes3D'; 
 import { TileType, GhostState } from '../../../types'; 
+import { followStep } from '../../../utils/physics';
 
 import { LabadzeGhostModel, type LabadzeGhostName } from './Models/LabadzeGhostModel';
 
@@ -109,7 +110,7 @@ export const Ghost3D = ({ index, color }: Ghost3DProps) => {
     const targetPos = new Vector3(ghost.x, 0.5, ghost.z);
     const speed = visualState === 'EATEN' ? 15.0 : 6.0; 
     if (currentPos.distanceTo(targetPos) > 2) currentPos.copy(targetPos);
-    else currentPos.lerp(targetPos, speed * delta);
+    else currentPos.lerp(targetPos, followStep(speed, delta));
     
     const dx = targetPos.x - currentPos.x;
     const dz = targetPos.z - currentPos.z;
@@ -121,7 +122,7 @@ export const Ghost3D = ({ index, color }: Ghost3DProps) => {
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
     const rotationSpeed = visualState === 'EATEN' ? 20.0 : 10.0;
-    groupRef.current.rotation.y += diff * rotationSpeed * delta; 
+    groupRef.current.rotation.y += diff * followStep(rotationSpeed, delta); 
     
     if (visualState !== 'EATEN') {
         if (isLabadzeGhost) groupRef.current.position.y = 0.5; 

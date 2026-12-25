@@ -66,3 +66,7 @@ export const checkBonusEaten = (playerPos: Position, activeBonus: ActiveBonus | 
     
     return roundedX === activeBonus.x && roundedZ === activeBonus.z;
 };
+
+// კადრზე გადასაადგილებელი მანძილის წილი (0-დან 1-მდე).
+// ხანგრძლივი პაუზის შემდეგ delta დიდია და ზღვრის გარეშე ფიგურა მიზანს გადასცდებოდა
+export const followStep = (rate: number, deltaSeconds: number): number => Math.min(1, rate * deltaSeconds);

@@ -170,6 +170,18 @@ describe('GameProvider game logic', () => {
     expect(api().session.gameStatus).toBe('won');
   });
 
+  it('pauses when the tab is hidden, and waits for the player to resume', () => {
+    const api = setup();
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(api().session.gameStatus).toBe('paused');
+
+    hidden.mockReturnValue(false);
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(api().session.gameStatus).toBe('paused');
+    hidden.mockRestore();
+  });
+
   it('nextLevel advances the level and reloads the food', () => {
     const api = setup();
     const levelBefore = api().session.level;

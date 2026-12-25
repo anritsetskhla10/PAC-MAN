@@ -7,6 +7,7 @@ import { useGameRefs, useGameActions, useGameSession } from '../../../context/Ga
 import { useTheme } from '../../../context/ThemeContext';
 import type { PlayerHeading } from '../../../hooks/usePlayerHeading';
 import { useIsMobile } from '../../../hooks/useIsMobile'; 
+import { followStep } from '../../../utils/physics';
 import { Model as LabadzeModel } from '../../Game/3D/Models/Labadze';
 import { ClassicPacmanModel3D } from '../3D/Models/ClassicPacmanModel3D'; 
 
@@ -151,8 +152,9 @@ export const Pacman3D = ({ isShowcase = false, isSpectator = false, heading = 'R
         setLabadzeAnim(nextAnimState); 
     }
 
-    groupRef.current.position.lerp(targetVec, 9.0 * delta);
-    currentPosRef.current.lerp(targetVec, 9.0 * delta);
+    const moveStep = followStep(9.0, delta);
+    groupRef.current.position.lerp(targetVec, moveStep);
+    currentPosRef.current.lerp(targetVec, moveStep);
 
     // კამერის მართვა
     if (!isShowcase) {
@@ -206,7 +208,7 @@ export const Pacman3D = ({ isShowcase = false, isSpectator = false, heading = 'R
         let diff = tRot - cRot;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        groupRef.current.rotation.y += diff * 15.0 * delta;
+        groupRef.current.rotation.y += diff * followStep(15.0, delta);
     }
   });
 

@@ -461,6 +461,14 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     return () => window.removeEventListener('keydown', handleKey);
   }, []);
 
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.hidden) pauseGame();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [pauseGame]);
+
   const metricsValue = useMemo(
     () => ({ score, lives, remainingFood, elapsedTime }),
     [score, lives, remainingFood, elapsedTime]

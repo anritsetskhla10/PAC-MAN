@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkCollision, checkFoodEaten, checkBonusEaten } from '../utils/physics';
+import { checkCollision, checkFoodEaten, checkBonusEaten, followStep } from '../utils/physics';
 import { GhostState, TileType, type Ghost, type ActiveBonus } from '../types';
 
 describe('Physics Engine (ფიზიკის ძრავა)', () => {
@@ -129,4 +129,14 @@ describe('Physics Engine (ფიზიკის ძრავა)', () => {
     });
   });
 
+
+  describe('followStep', () => {
+    it('ჩვეულებრივ კადრზე სიჩქარე არ იცვლება', () => {
+      expect(followStep(9, 1 / 60)).toBeCloseTo(0.15);
+    });
+
+    it('ხანგრძლივი პაუზის შემდეგ მიზანს არ სცდება', () => {
+      expect(followStep(9, 30)).toBe(1);
+    });
+  });
 });

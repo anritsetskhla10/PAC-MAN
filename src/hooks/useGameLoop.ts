@@ -59,9 +59,12 @@ export const useGameLoop = ({
     let lastTime = performance.now();
     let accumulator = 0;
     const TICK_RATE = 50; 
+    // A sleeping laptop or a stalled page delivers all the missed time in one frame.
+    // Drop the excess instead of moving the ghosts while nobody can react.
+    const MAX_FRAME_MS = 250;
 
     const gameLoop = (time: number) => {
-      const deltaTime = time - lastTime;
+      const deltaTime = Math.min(time - lastTime, MAX_FRAME_MS);
       lastTime = time;
       accumulator += deltaTime;
 

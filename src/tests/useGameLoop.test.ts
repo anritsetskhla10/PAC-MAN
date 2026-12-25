@@ -83,12 +83,32 @@ describe('useGameLoop', () => {
     expect(rafCb).not.toBeNull();
 
     // 400ms => 8 ticks of 50ms; at NORMAL speed (0.20) the ghost crosses ~1.6 cells.
-    tick(400);
+    tick(200);
+    tick(200);
 
     const ghost = props.ghostsPosRef.current[0];
     const moved = ghost.x !== 1 || ghost.z !== 1 || ghost.movementProgress !== 0;
     expect(moved).toBe(true);
     expect(props.notifyListeners).toHaveBeenCalled();
+  });
+
+  it('does not replay the time it missed after a long gap between frames', () => {
+    // A hidden tab or a sleeping laptop stops requestAnimationFrame, so the next
+    // frame arrives with all the missed time at once.
+    const props = makeProps({ ghost: normalGhost(1, 1), player: { x: 17, z: 13 } });
+    const moves = vi.fn();
+    let ghosts = props.ghostsPosRef.current;
+    props.ghostsPosRef = {
+      get current() { return ghosts; },
+      set current(next) { moves(); ghosts = next; },
+    };
+    renderHook(() => useGameLoop(props));
+
+    tick(30_000);
+
+    // At 0.2 cells per tick, five ticks are one cell.
+    expect(moves.mock.calls.length).toBeLessThanOrEqual(5);
+    expect(props.handleCollisionHit).not.toHaveBeenCalled();
   });
 
   it('dispatches a collision when a ghost overlaps the player', () => {
