@@ -8,7 +8,7 @@ import {
   type Position,
 } from './GameContext';
 import { type GameStatus, TileType, GhostState, type Ghost, type GlobalMode, type ActiveBonus, type BonusType } from '../types';
-import { LEVEL_MAPS, GHOST_CONFIG, SPAWN_POINTS, TUNNEL_ROW, SCORES, POWER_MODE_DURATION_MS, POWER_MODE_FLASH_START_MS, BONUS_EXPIRATION_MS } from '../utils/constants';
+import { LEVEL_MAPS, GHOST_CONFIG, SPAWN_POINTS, TUNNEL_ROW, SCORES, BONUS_EXPIRATION_MS } from '../utils/constants';
 import { useTheme } from './ThemeContext';
 import { useGameAudio } from '../hooks/useGameAudio'; 
 import { checkCollision, checkFoodEaten, checkBonusEaten } from '../utils/physics';
@@ -114,9 +114,9 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const { 
-    powerModeTimerRef, flashTimerRef, bonusTimerRef, waveTimerRef,
-    clearPowerTimers, clearBonusTimer, clearAllTimers, resetWaveTimer 
-  } = useGameTimers();
+    waveTimerRef, startPowerTimers, startBonusTimer,
+    clearBonusTimer, clearAllTimers, resetWaveTimer 
+  } = useGameTimers(gameStatus === 'playing');
 
   const gameStateRef = useRef({ remainingFood, dotsEaten, globalMode, waveIndex, difficulty: settings.difficulty });
 
@@ -150,8 +150,6 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   }, [gameStatus]);
 
   const spawnBonus = useCallback((type: BonusType) => {
-    clearBonusTimer();
-    
     const randomIndex = Math.floor(Math.random() * SPAWN_POINTS.length);
     const spawnPos = SPAWN_POINTS[randomIndex];
 
@@ -162,10 +160,8 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
     setActiveBonus({ type, x: spawnPos.x, z: spawnPos.z, points, expiresAt: Date.now() + BONUS_EXPIRATION_MS });
 
-    bonusTimerRef.current = setTimeout(() => {
-        setActiveBonus(null);
-    }, BONUS_EXPIRATION_MS);
-  }, [clearBonusTimer, bonusTimerRef]);
+    startBonusTimer(() => setActiveBonus(null));
+  }, [startBonusTimer]);
 
   const softReset = useCallback(() => {
     collisionProcessedRef.current = false;
@@ -275,7 +271,6 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const activatePowerMode = useCallback(() => {
-    clearPowerTimers();
     ghostsEatenBatchRef.current = 0;
     
     ghostsPosRef.current = ghostsPosRef.current.map(g => {
@@ -302,15 +297,15 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     });
     notifyListeners();
 
-    flashTimerRef.current = setTimeout(() => {
+    const startFlashing = () => {
         ghostsPosRef.current = ghostsPosRef.current.map(g => {
             if (g.state === GhostState.SCARED) return { ...g, state: GhostState.FLASHING };
             return g;
         });
         notifyListeners();
-    }, POWER_MODE_FLASH_START_MS);
+    };
 
-    powerModeTimerRef.current = setTimeout(() => {
+    const endPowerMode = () => {
         ghostsPosRef.current = ghostsPosRef.current.map(g => {
             if (g.state === GhostState.SCARED || g.state === GhostState.FLASHING) {
                 return { ...g, state: GhostState.NORMAL };
@@ -319,8 +314,10 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         });
         notifyListeners();
         ghostsEatenBatchRef.current = 0;
-    }, POWER_MODE_DURATION_MS);
-  }, [clearPowerTimers, notifyListeners, flashTimerRef, powerModeTimerRef]);
+    };
+
+    startPowerTimers(startFlashing, endPowerMode);
+  }, [notifyListeners, startPowerTimers]);
 
   const handleCollisionHit = useCallback((hitGhost: Ghost, hitGhostIndex: number) => {
     if (collisionProcessedRef.current) return;

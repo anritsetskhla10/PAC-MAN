@@ -182,6 +182,46 @@ describe('GameProvider game logic', () => {
     hidden.mockRestore();
   });
 
+  it('power mode stands still while paused and continues with the time left', () => {
+    const api = setup();
+    const power = findTile(api().refs.layoutRef.current, TileType.POWER_PELLET);
+    const everyGhostIs = (state: GhostState) =>
+      api().refs.ghostsPosRef.current.every((g) => g.state === state);
+
+    act(() => api().actions.movePlayer(power.x, power.z));
+    act(() => { vi.advanceTimersByTime(3000); });
+    act(() => api().actions.pauseGame());
+    act(() => { vi.advanceTimersByTime(60_000); });
+    expect(everyGhostIs(GhostState.SCARED)).toBe(true);
+
+    act(() => api().actions.resumeGame());
+    act(() => { vi.advanceTimersByTime(1900); });
+    expect(everyGhostIs(GhostState.SCARED)).toBe(true);
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(everyGhostIs(GhostState.FLASHING)).toBe(true);
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(everyGhostIs(GhostState.NORMAL)).toBe(true);
+  });
+
+  it('a bonus fruit does not expire while the game is paused', () => {
+    const api = setup();
+    // The ghosts are out of the way: only the food count matters here.
+    api().refs.ghostsPosRef.current = [];
+    for (let dot = 0; dot < 30; dot++) {
+      const food = findTile(api().refs.layoutRef.current, TileType.FOOD);
+      act(() => api().actions.movePlayer(food.x, food.z));
+    }
+    expect(api().layout.activeBonus?.type).toBe('CHERRY');
+
+    act(() => api().actions.pauseGame());
+    act(() => { vi.advanceTimersByTime(60_000); });
+    expect(api().layout.activeBonus?.type).toBe('CHERRY');
+
+    act(() => api().actions.resumeGame());
+    act(() => { vi.advanceTimersByTime(15_100); });
+    expect(api().layout.activeBonus).toBeNull();
+  });
+
   it('nextLevel advances the level and reloads the food', () => {
     const api = setup();
     const levelBefore = api().session.level;
